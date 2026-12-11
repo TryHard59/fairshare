@@ -1,9 +1,9 @@
 import { SplitError } from '@fairshare/shared/splits';
+import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import { ZodError } from 'zod';
 import { AppError } from '../utils/AppError.js';
-
-const DUPLICATE_KEY_ERROR_CODE = 11000;
+import { isDuplicateKeyError } from '../utils/mongoErrors.js';
 
 export function notFound(req, res, next) {
   next(AppError.notFound(`No route matches ${req.method} ${req.originalUrl}.`));
@@ -41,7 +41,10 @@ function toAppError(error) {
   if (error instanceof mongoose.Error.CastError) {
     return AppError.invalidId('That id is not valid.');
   }
-  if (error.code === DUPLICATE_KEY_ERROR_CODE) {
+  if (error instanceof jwt.JsonWebTokenError) {
+    return AppError.unauthenticated('Your session is invalid or has expired. Sign in again.');
+  }
+  if (isDuplicateKeyError(error)) {
     return AppError.conflict('That record already exists.');
   }
   if (error.type === 'entity.parse.failed') {

@@ -4,6 +4,9 @@ export default defineConfig({
   test: {
     include: ['{shared,server}/test/**/*.test.js'],
     environment: 'node',
+    // bcrypt at cost 12 takes about half a second per hash, and integration tests sign up
+    // several people, so the default five-second budget is too tight.
+    testTimeout: 20_000,
     globalSetup: ['server/test/support/globalSetup.js'],
     setupFiles: ['server/test/support/setupEnvironment.js'],
     env: {
