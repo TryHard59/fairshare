@@ -1,0 +1,14 @@
+{
+  "name": "@fairshare/shared",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./money": "./src/money.js",
+    "./splits": "./src/splits.js",
+    "./schemas": "./src/schemas.js"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}
