@@ -4,10 +4,11 @@ export default defineConfig({
   test: {
     include: ['{shared,server}/test/**/*.test.js'],
     environment: 'node',
+    globalSetup: ['server/test/support/globalSetup.js'],
+    setupFiles: ['server/test/support/setupEnvironment.js'],
     env: {
       NODE_ENV: 'test',
       PORT: '4000',
-      MONGODB_URI: 'mongodb://127.0.0.1:27017/fairshare-test',
       JWT_SECRET: 'test-only-secret-long-enough-to-pass-validation',
       CLIENT_ORIGIN: 'http://localhost:5173',
     },

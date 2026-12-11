@@ -14,6 +14,7 @@ export default defineConfig([
     },
     rules: {
       'no-console': 'error',
+      'no-unused-vars': ['error', { ignoreRestSiblings: true }],
       eqeqeq: ['error', 'always'],
     },
   },
