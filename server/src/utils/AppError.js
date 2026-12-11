@@ -27,12 +27,12 @@ export class AppError extends Error {
     return new AppError(403, 'FORBIDDEN', message);
   }
 
-  static notFound(message) {
-    return new AppError(404, 'NOT_FOUND', message);
+  static notFound(message, details) {
+    return new AppError(404, 'NOT_FOUND', message, details);
   }
 
-  static conflict(message) {
-    return new AppError(409, 'CONFLICT', message);
+  static conflict(message, details) {
+    return new AppError(409, 'CONFLICT', message, details);
   }
 
   static payloadTooLarge(message) {
