@@ -6,6 +6,8 @@ const objectIdSchema = z.string().regex(OBJECT_ID_PATTERN);
 
 export const groupParamsSchema = z.object({ groupId: objectIdSchema });
 
+export const expenseParamsSchema = z.object({ expenseId: objectIdSchema });
+
 /**
  * Parses ids taken from the URL. A malformed id names something that cannot exist, so it is
  * reported as 400 INVALID_ID rather than as a body validation failure.
