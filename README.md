@@ -353,21 +353,35 @@ contains no production hosting setup; see the limitations below.
 
 ## Screenshots
 
-The groups list:
+These were taken during a session with the demo data, after some expenses had been added and
+changed, so the figures differ from those of a fresh `npm run seed`.
+
+Signing in with a demo account:
+
+![Sign-in page](docs/screenshots/sign-in.png)
+
+The groups list, with the form for creating a group:
 
 ![Groups list](docs/screenshots/groups-list.png)
 
-A group's expenses:
+A group's expenses, covering all three split rules. Edit and Delete appear only on the expenses
+the signed-in person may change:
 
 ![Group expenses](docs/screenshots/group-expenses.png)
 
-The add-expense form, with the live split preview:
+Adding an expense of ₹1,000 split equally three ways. The live preview gives the leftover paise
+to one person, so the shares add up to exactly ₹1,000.00:
 
 ![Add-expense form with live split preview](docs/screenshots/add-expense-split-preview.png)
 
-Balances and the settle-up plan:
+The same group's balances: who is owed and who owes. The amounts cancel out exactly:
 
-![Balances and settle up](docs/screenshots/balances-settle-up.png)
+![Balances](docs/screenshots/balances.png)
+
+Settle up: the suggested payments that clear every balance, each recordable in one click, and a
+form for recording any other payment:
+
+![Settle up](docs/screenshots/settle-up.png)
 
 ## AI development experience
 
