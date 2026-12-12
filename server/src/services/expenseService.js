@@ -107,13 +107,12 @@ function assertMayModify(group, person, expense) {
 }
 
 function assertEveryoneIsAMember(group, expense) {
-  const isMember = (userId) => group.members.some((memberId) => memberId.equals(userId));
   const details = [];
-  if (!isMember(expense.paidBy)) {
+  if (!group.hasMember(expense.paidBy)) {
     details.push({ path: 'paidBy', message: NOT_A_MEMBER });
   }
   expense.splits.forEach(({ user }, index) => {
-    if (!isMember(user)) {
+    if (!group.hasMember(user)) {
       details.push({ path: `splits.${index}.user`, message: NOT_A_MEMBER });
     }
   });

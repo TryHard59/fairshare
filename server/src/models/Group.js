@@ -19,4 +19,8 @@ const groupSchema = new Schema(
 groupSchema.index({ members: 1 });
 groupSchema.plugin(apiJson);
 
+groupSchema.methods.hasMember = function hasMember(userId) {
+  return this.members.some((memberId) => memberId.equals(userId));
+};
+
 export const Group = model('Group', groupSchema);

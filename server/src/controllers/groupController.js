@@ -3,6 +3,7 @@ import {
   createGroupForUser,
   listGroupsForUser,
   loadGroupDetail,
+  removeMemberFromGroup,
 } from '../services/groupService.js';
 
 export async function listGroups(req, res) {
@@ -20,4 +21,9 @@ export async function getGroup(req, res) {
 
 export async function addMember(req, res) {
   res.json({ data: await addMemberByEmail(req.group, req.valid.body.email) });
+}
+
+export async function removeMember(req, res) {
+  const { userId } = req.valid.params;
+  res.json({ data: await removeMemberFromGroup(req.group, req.user, userId) });
 }

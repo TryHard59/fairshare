@@ -13,7 +13,7 @@ export async function requireGroupMember(req, res, next) {
   if (group === null) {
     throw AppError.notFound('That group does not exist.');
   }
-  if (!group.members.some((memberId) => memberId.equals(req.user._id))) {
+  if (!group.hasMember(req.user._id)) {
     throw AppError.forbidden('You are not a member of this group.');
   }
   req.group = group;
