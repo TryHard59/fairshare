@@ -4,6 +4,7 @@ import { AppShell } from './components/AppShell.jsx';
 import { RequireAuth } from './components/RequireAuth.jsx';
 import { Toaster } from './components/Toaster.jsx';
 import { HOME_PATH } from './lib/destinations.js';
+import { GroupPage } from './pages/GroupPage.jsx';
 import { GroupsPage } from './pages/GroupsPage.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
 import { NotFoundPage } from './pages/NotFoundPage.jsx';
@@ -23,7 +24,10 @@ const router = createBrowserRouter([
         children: [
           {
             element: <AppShell />,
-            children: [{ path: '/groups', element: <GroupsPage /> }],
+            children: [
+              { path: '/groups', element: <GroupsPage /> },
+              { path: '/groups/:groupId', element: <GroupPage /> },
+            ],
           },
         ],
       },

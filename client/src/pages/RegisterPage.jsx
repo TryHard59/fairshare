@@ -4,7 +4,7 @@ import { Link, Navigate, useLocation } from 'react-router';
 import { useRegister } from '../api/auth.js';
 import { AuthLayout } from '../components/AuthLayout.jsx';
 import { Button } from '../components/Button.jsx';
-import { TextField } from '../components/TextField.jsx';
+import { TextField } from '../components/Field.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { destinationAfterSignIn } from '../lib/destinations.js';
 import { useFormSubmission } from '../lib/useFormSubmission.js';
