@@ -2,7 +2,13 @@ import { createExpenseSchema } from '@fairshare/shared/schemas';
 import { useState } from 'react';
 import { useCreateExpense, useUpdateExpense } from '../api/expenses.js';
 import { useAuth } from '../context/AuthContext.jsx';
-import { blankExpenseForm, expenseFormFrom, toExpenseBody } from '../lib/expenseForm.js';
+import {
+  blankExpenseForm,
+  changesToSave,
+  expenseFormFrom,
+  peopleOnExpense,
+  toExpenseBody,
+} from '../lib/expenseForm.js';
 import { useFormSubmission } from '../lib/useFormSubmission.js';
 import { Button } from './Button.jsx';
 import { FieldError } from './FieldError.jsx';
@@ -22,7 +28,7 @@ export function NewExpenseForm({ group, onDone }) {
     <ExpenseForm
       title="Add an expense"
       submitLabel="Add expense"
-      group={group}
+      people={group.members}
       initialForm={blankExpenseForm(group.members, user)}
       mutation={createExpense}
       onDone={onDone}
@@ -30,15 +36,24 @@ export function NewExpenseForm({ group, onDone }) {
   );
 }
 
+/**
+ * Sends only what changed. An expense can still name someone who has since left the group;
+ * resending its whole split would quietly drop them from it, moving every balance, so a change
+ * to the description or the date leaves the split alone.
+ */
 export function EditExpenseForm({ group, expense, onDone }) {
   const updateExpense = useUpdateExpense(group.id, expense.id);
+  const people = peopleOnExpense(group.members, expense);
+  const initialForm = expenseFormFrom(expense);
+  const original = toExpenseBody(initialForm, people);
   return (
     <ExpenseForm
       title={`Edit ${expense.description}`}
       submitLabel="Save changes"
-      group={group}
-      initialForm={expenseFormFrom(expense)}
+      people={people}
+      initialForm={initialForm}
       mutation={updateExpense}
+      toRequest={(body) => changesToSave(body, original)}
       onDone={onDone}
     />
   );
@@ -49,10 +64,11 @@ export function EditExpenseForm({ group, expense, onDone }) {
  * render. That one body drives the live preview, the shared schema's validation on submit and
  * the request itself, so all three always describe the same expense.
  */
-function ExpenseForm({ title, submitLabel, group, initialForm, mutation, onDone }) {
+function ExpenseForm({ title, submitLabel, people, initialForm, mutation, toRequest, onDone }) {
   const [form, setForm] = useState(initialForm);
-  const { errors, submit } = useFormSubmission(createExpenseSchema, mutation);
-  const body = toExpenseBody(form, group.members);
+  const { errors, submit } = useFormSubmission(createExpenseSchema, mutation, toRequest);
+  const body = toExpenseBody(form, people);
+  const formerMembers = people.filter((person) => person.hasLeft);
 
   function update(changes) {
     setForm((current) => ({ ...current, ...changes }));
@@ -73,6 +89,13 @@ function ExpenseForm({ title, submitLabel, group, initialForm, mutation, onDone 
       <h3 id="expense-form-heading" className="text-lg font-semibold tracking-tight">
         {title}
       </h3>
+      {formerMembers.length > 0 ? (
+        <p className="rounded-md border border-stone-200 bg-stone-50 px-4 py-3 text-sm text-stone-700">
+          {formerMembers.map((person) => person.name).join(', ')}{' '}
+          {formerMembers.length === 1 ? 'has' : 'have'} left the group, so only the description and
+          date of this expense can change.
+        </p>
+      ) : null}
       <div className="grid gap-5 sm:grid-cols-2">
         <TextField
           label="Description"
@@ -106,9 +129,9 @@ function ExpenseForm({ title, submitLabel, group, initialForm, mutation, onDone 
           error={errors.paidBy}
           className="sm:col-span-2"
         >
-          {group.members.map((member) => (
-            <option key={member.id} value={member.id}>
-              {member.name}
+          {people.map((person) => (
+            <option key={person.id} value={person.id}>
+              {displayName(person)}
             </option>
           ))}
         </SelectField>
@@ -119,9 +142,10 @@ function ExpenseForm({ title, submitLabel, group, initialForm, mutation, onDone 
         onChange={(splitType) => update({ splitType })}
         error={errors.splitType}
       />
-      <ParticipantList form={form} members={group.members} errors={errors} onChange={update} />
-      <SplitPreview body={body} members={group.members} />
+      <ParticipantList form={form} people={people} errors={errors} onChange={update} />
+      <SplitPreview body={body} people={people} />
 
+      <FieldError message={errors['']} />
       <div className="flex gap-3">
         <Button type="submit" isPending={mutation.isPending} pendingLabel="Saving expense">
           {submitLabel}
@@ -170,8 +194,8 @@ function SplitTypeChoice({ value, onChange, error }) {
  * percentage splits, their portion. Errors arrive keyed by position in the request's splits,
  * which counts only the people included, so each row looks up its own position.
  */
-function ParticipantList({ form, members, errors, onChange }) {
-  const included = members.filter((member) => form.included.includes(member.id));
+function ParticipantList({ form, people, errors, onChange }) {
+  const included = people.filter((person) => form.included.includes(person.id));
   const positionOf = new Map(included.map((member, position) => [member.id, position]));
 
   function toggle(memberId, isIncluded) {
@@ -185,7 +209,7 @@ function ParticipantList({ form, members, errors, onChange }) {
     <fieldset>
       <legend className="text-sm font-medium text-stone-700">Split between</legend>
       <ul className="mt-2 divide-y divide-stone-100 rounded-md border border-stone-200">
-        {members.map((member) => {
+        {people.map((member) => {
           const position = positionOf.get(member.id);
           const rowError =
             position === undefined
@@ -204,7 +228,7 @@ function ParticipantList({ form, members, errors, onChange }) {
                     onChange={(event) => toggle(member.id, event.target.checked)}
                     className="size-4 accent-teal-700"
                   />
-                  {member.name}
+                  {displayName(member)}
                 </label>
                 {position !== undefined ? (
                   <PortionInput
@@ -252,4 +276,8 @@ function PortionInput({ form, member, onChange, errorId }) {
       {isExact ? null : <span aria-hidden="true">%</span>}
     </div>
   );
+}
+
+function displayName(person) {
+  return person.hasLeft ? `${person.name} (has left the group)` : person.name;
 }

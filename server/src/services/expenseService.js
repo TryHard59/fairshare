@@ -1,5 +1,6 @@
 import { computeShares } from '@fairshare/shared/splits';
 import { Expense } from '../models/Expense.js';
+import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
 import { createExpenseSchema } from '../validators/index.js';
 
@@ -13,6 +14,12 @@ const NOT_A_MEMBER = 'This person is not a member of the group.';
 // The fields that decide who owes whom. A change that leaves all of them alone cannot move a
 // balance, which matters because a former member may still appear on an old expense.
 const BALANCE_FIELDS = ['amountPaise', 'paidBy', 'splitType', 'splits'];
+
+const CANNOT_CHANGE_MONEY = (name) =>
+  `${name} has left the group, so the amount, payer and split of this expense can no longer ` +
+  'change. Its description and date still can.';
+const CANNOT_DELETE = (name) =>
+  `${name} has left the group, so this expense can no longer be deleted.`;
 
 /** One page of a group's live expenses, most recent first. */
 export async function listGroupExpenses(group, { page, limit }) {
@@ -62,6 +69,7 @@ export async function editExpense(group, editor, expenseId, changes) {
     ...withoutDate(changes),
   });
   if (BALANCE_FIELDS.some((field) => field in changes)) {
+    await assertNobodyHasLeft(group, expense, CANNOT_CHANGE_MONEY);
     assertEveryoneIsAMember(group, revised);
   }
   expense.set({
@@ -85,6 +93,7 @@ export async function editExpense(group, editor, expenseId, changes) {
 export async function softDeleteExpense(group, editor, expenseId) {
   const expense = await findLiveExpense(group, expenseId);
   assertMayModify(group, editor, expense);
+  await assertNobodyHasLeft(group, expense, CANNOT_DELETE);
   expense.deletedAt = new Date();
   await expense.save();
 }
@@ -104,6 +113,22 @@ function assertMayModify(group, person, expense) {
       'Only the person who added this expense or the creator of the group can change it.',
     );
   }
+}
+
+/**
+ * A member can only be removed once their balance is zero, and it has to stay zero after they
+ * have gone: balances list only current members, and nobody can settle with someone outside
+ * the group. So an expense that names a former member may be renamed or redated, but not
+ * re-split, re-priced or deleted.
+ */
+async function assertNobodyHasLeft(group, expense, explain) {
+  const people = [expense.paidBy, ...expense.splits.map(({ user }) => user)];
+  const formerMemberId = people.find((userId) => !group.hasMember(userId));
+  if (formerMemberId === undefined) {
+    return;
+  }
+  const formerMember = await User.findById(formerMemberId).select('name');
+  throw AppError.conflict(explain(formerMember.name));
 }
 
 function assertEveryoneIsAMember(group, expense) {

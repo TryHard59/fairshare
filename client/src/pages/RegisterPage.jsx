@@ -1,23 +1,24 @@
 import { registerSchema } from '@fairshare/shared/schemas';
 import { useState } from 'react';
-import { Link, Navigate, useLocation } from 'react-router';
+import { Link, Navigate } from 'react-router';
 import { useRegister } from '../api/auth.js';
 import { AuthLayout } from '../components/AuthLayout.jsx';
 import { Button } from '../components/Button.jsx';
 import { TextField } from '../components/Field.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
-import { destinationAfterSignIn } from '../lib/destinations.js';
+import { HOME_PATH } from '../lib/destinations.js';
 import { useFormSubmission } from '../lib/useFormSubmission.js';
 
 export function RegisterPage() {
   const { user } = useAuth();
-  const location = useLocation();
   const register = useRegister();
   const { errors, submit } = useFormSubmission(registerSchema, register);
   const [values, setValues] = useState({ name: '', email: '', password: '' });
 
+  // A new account belongs to no group yet, so a group page it was turned away from would only
+  // refuse it again; it starts at the groups list instead.
   if (user !== null) {
-    return <Navigate to={destinationAfterSignIn(location)} replace />;
+    return <Navigate to={HOME_PATH} replace />;
   }
 
   function handleChange(event) {
@@ -35,11 +36,7 @@ export function RegisterPage() {
       footer={
         <>
           Already have an account?{' '}
-          <Link
-            to="/login"
-            state={location.state}
-            className="font-medium text-teal-700 hover:underline"
-          >
+          <Link to="/login" className="font-medium text-teal-700 hover:underline">
             Sign in
           </Link>
         </>

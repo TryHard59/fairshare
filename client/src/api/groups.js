@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { discardBalances } from './balances.js';
 import { apiClient } from './client.js';
 import { queryKeys } from './queryKeys.js';
 
@@ -46,9 +47,10 @@ function useMembershipMutation(groupId, mutationFn) {
     mutationFn,
     onSuccess: (group) => {
       queryClient.setQueryData(queryKeys.group(groupId), group);
-      queryClient.invalidateQueries({ queryKey: queryKeys.groups, exact: true });
-      queryClient.invalidateQueries({ queryKey: queryKeys.balances(groupId) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.suggestedSettlements(groupId) });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.groups, exact: true }),
+        discardBalances(queryClient, groupId),
+      ]);
     },
   });
 }

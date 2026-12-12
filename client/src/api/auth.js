@@ -18,11 +18,13 @@ export function useRegister() {
   return useSessionMutation((account) => apiClient.post('/auth/register', account));
 }
 
+// Signing out ends with a full page load of the sign-in page. That discards every cached query
+// and request in flight, so nothing of this account survives in memory for whoever signs in
+// next, and it leaves no "return to" destination behind for them either.
 export function useLogout() {
-  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => apiClient.post('/auth/logout'),
-    onSuccess: () => startSession(queryClient, null),
+    onSuccess: () => window.location.assign('/login'),
   });
 }
 
@@ -48,9 +50,11 @@ function useSessionMutation(send) {
   });
 }
 
-// Signing in or out discards every cached query, so nothing fetched for one account is ever
-// shown to the next.
+// Signing in discards every other cached query, so nothing fetched for one account is ever
+// shown to the next. The session query itself is updated in place rather than removed:
+// the auth context is subscribed to it, and a removed query would leave that subscription
+// watching a query the cache no longer holds.
 function startSession(queryClient, user) {
-  queryClient.removeQueries();
   queryClient.setQueryData(queryKeys.session, user);
+  queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== queryKeys.session[0] });
 }

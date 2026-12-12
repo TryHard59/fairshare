@@ -8,8 +8,13 @@ const NO_ERRORS = Object.freeze({});
  * merges the two sources of field errors into one map keyed by dotted path ("email",
  * "splits.1.sharePaise"). Client errors win while they exist; once the input passes locally,
  * any error the server reports for the same mutation is shown in the same place.
+ *
+ * The values are sent as they were given, not as the schema parsed them: parsing can change a
+ * value's type (a date becomes a Date), and the server parses the body with the same schema.
+ * toRequest picks what is actually sent, such as only the fields an edit changed; the whole of
+ * the values is still what gets validated. An error that belongs to no field is under "".
  */
-export function useFormSubmission(schema, mutation) {
+export function useFormSubmission(schema, mutation, toRequest = (values) => values) {
   const [clientErrors, setClientErrors] = useState(NO_ERRORS);
 
   function submit(values, options) {
@@ -20,7 +25,7 @@ export function useFormSubmission(schema, mutation) {
       return;
     }
     setClientErrors(NO_ERRORS);
-    mutation.mutate(result.data, options);
+    mutation.mutate(toRequest(values), options);
   }
 
   const hasClientErrors = Object.keys(clientErrors).length > 0;

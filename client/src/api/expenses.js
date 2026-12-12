@@ -1,4 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { discardBalances } from './balances.js';
 import { apiClient } from './client.js';
 import { queryKeys } from './queryKeys.js';
 
@@ -35,7 +36,8 @@ export function useDeleteExpense(groupId) {
   );
 }
 
-// Any change to an expense moves balances, and so the suggested payments too.
+// Any change to an expense moves balances, and so the suggested payments too. The expense list
+// itself refetches in place, keeping the current page visible while it does.
 function useExpenseMutation(groupId, mutationFn) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -43,8 +45,7 @@ function useExpenseMutation(groupId, mutationFn) {
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.expenses(groupId) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.balances(groupId) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.suggestedSettlements(groupId) }),
+        discardBalances(queryClient, groupId),
       ]),
   });
 }

@@ -286,3 +286,58 @@ describe('DELETE /api/groups/:groupId/expenses/:expenseId', () => {
     expect((await Expense.findById(expense.id)).deletedAt).toBeNull();
   });
 });
+
+describe('an expense that names someone who has left the group', () => {
+  async function expenseWithFormerMember() {
+    const expense = await addExpense(
+      asha,
+      equalSplit({ splits: [{ user: asha.user.id }, { user: meera.user.id }] }),
+    );
+    const settled = await meera.agent.post(`/api/groups/${group.id}/settlements`).send({
+      from: meera.user.id,
+      to: asha.user.id,
+      amountPaise: 50,
+      idempotencyKey: 'meera-settles-up',
+    });
+    expect(settled.status).toBe(201);
+    const removed = await asha.agent.delete(`/api/groups/${group.id}/members/${meera.user.id}`);
+    expect(removed.status).toBe(200);
+    return expense;
+  }
+
+  it('can still be renamed and redated', async () => {
+    const expense = await expenseWithFormerMember();
+
+    const response = await asha.agent
+      .patch(expensesUrl(`/${expense.id}`))
+      .send({ description: 'Groceries, split with Meera', spentAt: '2026-12-02' });
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.description).toBe('Groceries, split with Meera');
+  });
+
+  it('refuses a change to its amount or split, and its deletion, with 409', async () => {
+    const expense = await expenseWithFormerMember();
+
+    const repriced = await asha.agent
+      .patch(expensesUrl(`/${expense.id}`))
+      .send({ amountPaise: 300 });
+    const resplit = await asha.agent
+      .patch(expensesUrl(`/${expense.id}`))
+      .send({ splits: [{ user: asha.user.id }] });
+    const deleted = await asha.agent.delete(expensesUrl(`/${expense.id}`));
+
+    expect(repriced.status).toBe(409);
+    expect(repriced.body.error.message).toBe(
+      'Meera Iyer has left the group, so the amount, payer and split of this expense can no ' +
+        'longer change. Its description and date still can.',
+    );
+    expect(resplit.status).toBe(409);
+    expect(deleted.status).toBe(409);
+    expect(deleted.body.error.message).toBe(
+      'Meera Iyer has left the group, so this expense can no longer be deleted.',
+    );
+    const stored = await Expense.findById(expense.id);
+    expect([stored.amountPaise, stored.splits.length, stored.deletedAt]).toEqual([100, 2, null]);
+  });
+});

@@ -37,11 +37,7 @@ export function LoginPage() {
       footer={
         <>
           New to FairShare?{' '}
-          <Link
-            to="/register"
-            state={location.state}
-            className="font-medium text-teal-700 hover:underline"
-          >
+          <Link to="/register" className="font-medium text-teal-700 hover:underline">
             Create an account
           </Link>
         </>

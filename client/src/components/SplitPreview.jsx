@@ -6,9 +6,9 @@ import { previewSplit } from '../lib/splitPreview.js';
  * same computeShares the API runs. Paise that do not divide evenly are shown going to the
  * people who receive them, so nothing about the rounding is hidden.
  */
-export function SplitPreview({ body, members }) {
+export function SplitPreview({ body, people }) {
   const { shares, issues } = previewSplit(body);
-  const nameOf = new Map(members.map((member) => [member.id, member.name]));
+  const nameOf = new Map(people.map((person) => [person.id, person.name]));
 
   return (
     <section
@@ -45,15 +45,20 @@ function PreviewShares({ shares, nameOf, amountPaise }) {
         ))}
       </ul>
       <p className="mt-3 border-t border-stone-200 pt-3 text-xs text-stone-600">
-        {roundedUp.length > 0
-          ? `${formatPaise(amountPaise)} does not divide exactly, so ${roundedUp.length} leftover paise ${
-              roundedUp.length === 1 ? 'goes' : 'go'
-            } one each to ${roundedUp.map((share) => nameOf.get(share.user)).join(', ')}. `
-          : null}
+        {roundedUp.length > 0 ? `${remainderNote(roundedUp, nameOf, amountPaise)} ` : null}
         The shares add up to exactly {formatPaise(amountPaise)}.
       </p>
     </>
   );
+}
+
+function remainderNote(roundedUp, nameOf, amountPaise) {
+  const names = roundedUp.map((share) => nameOf.get(share.user)).join(', ');
+  const total = formatPaise(amountPaise);
+  if (roundedUp.length === 1) {
+    return `${total} does not divide exactly, so the leftover paise goes to ${names}.`;
+  }
+  return `${total} does not divide exactly, so ${roundedUp.length} leftover paise go one each to ${names}.`;
 }
 
 function PreviewIssues({ issues, nameOf, splits }) {

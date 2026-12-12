@@ -23,8 +23,6 @@ export function useRecordedSettlements(groupId) {
   });
 }
 
-// A recorded payment moves balances, which changes the suggested plan, and joins the list of
-// recorded payments; the settlements key covers both of those.
 export function useRecordSettlement(groupId) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -32,8 +30,21 @@ export function useRecordSettlement(groupId) {
       (await apiClient.post(`/groups/${groupId}/settlements`, settlement)).data,
     onSuccess: () =>
       Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.balances(groupId) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.settlements(groupId) }),
+        discardBalances(queryClient, groupId),
+        queryClient.invalidateQueries({ queryKey: queryKeys.recordedSettlements(groupId) }),
       ]),
   });
+}
+
+/**
+ * Called after anything that moves money in a group. Balances and the suggested plan are
+ * dropped rather than refetched in the background, because until the new figures arrive the
+ * cached ones are known to be wrong: a stale total would be misleading, and a suggested
+ * payment that was just recorded would still offer to be recorded again.
+ */
+export function discardBalances(queryClient, groupId) {
+  return Promise.all([
+    queryClient.resetQueries({ queryKey: queryKeys.balances(groupId) }),
+    queryClient.resetQueries({ queryKey: queryKeys.suggestedSettlements(groupId) }),
+  ]);
 }

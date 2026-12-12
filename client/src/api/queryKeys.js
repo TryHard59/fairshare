@@ -10,7 +10,6 @@ export const queryKeys = {
   expenses: (groupId) => ['groups', groupId, 'expenses'],
   expensePage: (groupId, page) => ['groups', groupId, 'expenses', { page }],
   balances: (groupId) => ['groups', groupId, 'balances'],
-  settlements: (groupId) => ['groups', groupId, 'settlements'],
   suggestedSettlements: (groupId) => ['groups', groupId, 'settlements', 'suggested'],
   recordedSettlements: (groupId) => ['groups', groupId, 'settlements', 'recorded'],
 };
