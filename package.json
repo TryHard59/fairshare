@@ -20,7 +20,8 @@
     "test": "vitest run --coverage",
     "test:watch": "vitest",
     "lint": "eslint . --max-warnings=0",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "seed": "npm run seed --workspace server"
   },
   "config": {
     "mongodbMemoryServer": {
