@@ -5,7 +5,7 @@ import {
   registerSchema,
   updateExpenseSchema,
 } from '../src/schemas.js';
-import { fakeId } from './support/random.js';
+import { fakeId } from './support/scenarios.js';
 
 const [alice, bob] = [fakeId(1), fakeId(2)];
 

@@ -9,7 +9,7 @@ import {
   formatBasisPoints,
   percentToBasisPoints,
 } from '../src/splits.js';
-import { createRandom, fakeId } from './support/random.js';
+import { fakeId, partition, splitScenario } from './support/scenarios.js';
 
 const [alice, bob, chandra] = [fakeId(1), fakeId(2), fakeId(3)];
 
@@ -70,23 +70,25 @@ describe('computeShares with EXACT', () => {
     expect(sharesByUser(shares)).toEqual({ [alice]: 700, [bob]: 300, [chandra]: 0 });
   });
 
-  it.each([
-    [999, 'short'],
-    [1001, 'over'],
-  ])('rejects shares that add up to %i of 1000 paise instead of fixing them', (assigned, word) => {
-    const issues = issuesOf({
-      amountPaise: 1000,
-      splitType: 'EXACT',
-      participants: [
-        { user: alice, sharePaise: assigned - 400 },
-        { user: bob, sharePaise: 400 },
-      ],
-    });
+  it('rejects shares one paise short of or over the total instead of fixing them', () => {
+    for (const [assigned, word] of [
+      [999, 'short'],
+      [1001, 'over'],
+    ]) {
+      const issues = issuesOf({
+        amountPaise: 1000,
+        splitType: 'EXACT',
+        participants: [
+          { user: alice, sharePaise: assigned - 400 },
+          { user: bob, sharePaise: 400 },
+        ],
+      });
 
-    expect(issues).toHaveLength(1);
-    expect(issues[0].path).toEqual(['splits']);
-    expect(issues[0].message).toContain('Splits must sum to the total of ₹10.00');
-    expect(issues[0].message).toContain(`₹0.01 ${word}`);
+      expect(issues).toHaveLength(1);
+      expect(issues[0].path).toEqual(['splits']);
+      expect(issues[0].message).toContain('Splits must sum to the total of ₹10.00');
+      expect(issues[0].message).toContain(`₹0.01 ${word}`);
+    }
   });
 
   it('rejects a share that is negative or fractional', () => {
@@ -135,22 +137,24 @@ describe('computeShares with PERCENT', () => {
     expect(sharesByUser(shares)).toEqual({ [alice]: 1, [bob]: 0 });
   });
 
-  it.each([9999, 10001])('rejects basis points that sum to %i', (total) => {
-    const issues = issuesOf({
-      amountPaise: 1000,
-      splitType: 'PERCENT',
-      participants: [
-        { user: alice, basisPoints: 5000 },
-        { user: bob, basisPoints: total - 5000 },
-      ],
-    });
+  it('rejects basis points that sum to one short of or over 10000', () => {
+    for (const total of [9999, 10001]) {
+      const issues = issuesOf({
+        amountPaise: 1000,
+        splitType: 'PERCENT',
+        participants: [
+          { user: alice, basisPoints: 5000 },
+          { user: bob, basisPoints: total - 5000 },
+        ],
+      });
 
-    expect(issues).toEqual([
-      {
-        path: ['splits'],
-        message: `Percentages must add up to 100%. They add up to ${formatBasisPoints(total)}.`,
-      },
-    ]);
+      expect(issues).toEqual([
+        {
+          path: ['splits'],
+          message: `Percentages must add up to 100%. They add up to ${formatBasisPoints(total)}.`,
+        },
+      ]);
+    }
   });
 
   it('rejects a single portion above 100 percent', () => {
@@ -171,10 +175,12 @@ describe('computeShares with PERCENT', () => {
 });
 
 describe('computeShares rejects malformed splits', () => {
-  it.each([0, -100, 10.5, MAX_AMOUNT_PAISE + 1])('rejects an amount of %j', (amountPaise) => {
-    const issues = issuesOf({ amountPaise, splitType: 'EQUAL', participants: [{ user: alice }] });
+  it('rejects an amount that is not a whole number of paise within range', () => {
+    for (const amountPaise of [0, -100, 10.5, MAX_AMOUNT_PAISE + 1]) {
+      const issues = issuesOf({ amountPaise, splitType: 'EQUAL', participants: [{ user: alice }] });
 
-    expect(issues[0].path).toEqual(['amountPaise']);
+      expect(issues[0].path, `amount ${amountPaise}`).toEqual(['amountPaise']);
+    }
   });
 
   it('rejects an unknown split type', () => {
@@ -221,66 +227,67 @@ describe('computeShares rejects malformed splits', () => {
   });
 });
 
-describe('the sum invariant over randomised splits', () => {
-  const random = createRandom(20261212);
-  const cases = Array.from({ length: 100 }, (_, index) => {
-    const people = random.shuffle(Array.from({ length: 12 }, (__, n) => fakeId(n + 1)));
-    const count = random.integer(1, people.length);
-    const amountPaise =
-      index % 4 === 0 ? random.integer(1, 10) : random.integer(1, MAX_AMOUNT_PAISE);
-    return { index, users: people.slice(0, count), amountPaise };
+describe('the sum invariant over generated splits', () => {
+  const scenarios = Array.from({ length: 100 }, (_, n) => splitScenario(n));
+
+  it('holds for EQUAL in 100 scenarios, with no two shares more than one paise apart', () => {
+    for (const { n, users, amountPaise } of scenarios) {
+      const shares = computeShares({
+        amountPaise,
+        splitType: 'EQUAL',
+        participants: users.map((user) => ({ user })),
+      });
+      const values = shares.map((share) => share.sharePaise);
+
+      expect(totalOf(shares), `scenario ${n}`).toBe(amountPaise);
+      expect(Math.max(...values) - Math.min(...values), `scenario ${n}`).toBeLessThanOrEqual(1);
+    }
   });
 
-  it.each(cases)('EQUAL case $index', ({ users, amountPaise }) => {
-    const shares = computeShares({
-      amountPaise,
-      splitType: 'EQUAL',
-      participants: users.map((user) => ({ user })),
-    });
-    const values = shares.map((share) => share.sharePaise);
+  it('holds for EXACT in 100 scenarios', () => {
+    for (const { n, users, amountPaise } of scenarios) {
+      const portions = partition(amountPaise, users.length, n);
+      const shares = computeShares({
+        amountPaise,
+        splitType: 'EXACT',
+        participants: users.map((user, position) => ({ user, sharePaise: portions[position] })),
+      });
 
-    expect(totalOf(shares)).toBe(amountPaise);
-    expect(Math.max(...values) - Math.min(...values)).toBeLessThanOrEqual(1);
+      expect(totalOf(shares), `scenario ${n}`).toBe(amountPaise);
+    }
   });
 
-  it.each(cases)('EXACT case $index', ({ users, amountPaise }) => {
-    const portions = random.partition(amountPaise, users.length);
-    const shares = computeShares({
-      amountPaise,
-      splitType: 'EXACT',
-      participants: users.map((user, position) => ({ user, sharePaise: portions[position] })),
-    });
+  it('holds for PERCENT in 100 scenarios, with every share within one paise of exact', () => {
+    for (const { n, users, amountPaise } of scenarios) {
+      const portions = partition(TOTAL_BASIS_POINTS, users.length, n);
+      const shares = computeShares({
+        amountPaise,
+        splitType: 'PERCENT',
+        participants: users.map((user, position) => ({ user, basisPoints: portions[position] })),
+      });
 
-    expect(totalOf(shares)).toBe(amountPaise);
-  });
-
-  it.each(cases)('PERCENT case $index', ({ users, amountPaise }) => {
-    const portions = random.partition(TOTAL_BASIS_POINTS, users.length);
-    const shares = computeShares({
-      amountPaise,
-      splitType: 'PERCENT',
-      participants: users.map((user, position) => ({ user, basisPoints: portions[position] })),
-    });
-
-    expect(totalOf(shares)).toBe(amountPaise);
-    for (const { sharePaise, basisPoints } of shares) {
-      const distanceFromExact = Math.abs(
-        sharePaise * TOTAL_BASIS_POINTS - amountPaise * basisPoints,
-      );
-      expect(distanceFromExact).toBeLessThan(TOTAL_BASIS_POINTS);
+      expect(totalOf(shares), `scenario ${n}`).toBe(amountPaise);
+      for (const { sharePaise, basisPoints } of shares) {
+        const distanceFromExact = Math.abs(
+          sharePaise * TOTAL_BASIS_POINTS - amountPaise * basisPoints,
+        );
+        expect(distanceFromExact, `scenario ${n}`).toBeLessThan(TOTAL_BASIS_POINTS);
+      }
     }
   });
 });
 
 describe('percentage text', () => {
-  it.each([
-    ['33.33', 3333],
-    ['50', 5000],
-    ['0.5', 50],
-    ['100', 10000],
-  ])('reads %j as %i basis points and back', (text, basisPoints) => {
-    expect(percentToBasisPoints(text)).toBe(basisPoints);
-    expect(basisPointsToPercent(basisPoints)).toBe(text);
+  it('reads percentage text as basis points and writes it back the same way', () => {
+    for (const [text, basisPoints] of [
+      ['33.33', 3333],
+      ['50', 5000],
+      ['0.5', 50],
+      ['100', 10000],
+    ]) {
+      expect(percentToBasisPoints(text), text).toBe(basisPoints);
+      expect(basisPointsToPercent(basisPoints), text).toBe(text);
+    }
   });
 
   it('formats basis points for display', () => {
