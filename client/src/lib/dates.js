@@ -23,3 +23,16 @@ export function todayAsDateInput() {
   const day = String(now.getDate()).padStart(2, '0');
   return `${now.getFullYear()}-${month}-${day}`;
 }
+
+const moment = new Intl.DateTimeFormat('en-IN', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+});
+
+/** A recorded instant, such as when a payment was made, in the reader's own time zone. */
+export function formatMoment(isoTimestamp) {
+  return moment.format(new Date(isoTimestamp));
+}
