@@ -397,8 +397,17 @@ form for recording any other payment:
 
 ## AI development experience
 
-_To be written by the repository owner._
+Built with AI assistance, as the brief required, and driven from a written specification I wrote
+first: the data model, the business rules, the API contract and the error-mapping table. It was then
+implemented in phases, with a commit per phase, so the history shows the build order rather than one
+drop. Code0 was used for four review activities, recorded in full in
+[docs/ai-usage.md](docs/ai-usage.md). The reasoning behind the non-obvious choices is in
+[docs/decisions.md](docs/decisions.md), and a walkthrough of one request end to end is in
+[docs/architecture.md](docs/architecture.md).
 
 ## Specific tasks where Code0 was used
 
-_To be written by the repository owner; see [docs/ai-usage.md](docs/ai-usage.md)._
+- [Security Reviewer](docs/ai-usage.md#1-auditing-authentication-and-session-handling-with-the-security-reviewer-checkpoint-a) over the authentication and session handling — one medium finding, already a documented limitation.
+- [Test Writer](docs/ai-usage.md#2-finding-and-fixing-a-gap-in-the-split-logic-with-the-test-writer-checkpoint-b) over the split, expense and settlement services — found a real gap in findSplitIssues, fixed in 03a73b0; several other suggestions were already covered.
+- [Graph and Functions views](docs/ai-usage.md#3-checking-the-architecture-document-against-the-code-with-the-graph-and-functions-views-checkpoint-d) against docs/architecture.md — confirmed the document is accurate; both views are in the README's Architecture section.
+- [PR Reviewer](docs/ai-usage.md#4-reviewing-the-whole-repository-with-the-pr-reviewer-checkpoint-e) over the full history — one real but documented race, one false positive, and two untracked files worth committing.
