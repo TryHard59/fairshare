@@ -288,7 +288,7 @@ No MongoDB is needed. The integration tests start an in-memory MongoDB 7.0.50 th
 `mongodb-memory-server`. The first run downloads that binary and caches it, so it needs an
 internet connection and is slower. `npm run test:watch` reruns tests as files change.
 
-The suite has **136 tests in 14 files**:
+The suite has **137 tests in 14 files**:
 
 - Unit tests over `shared/` and the services:
   - the split sum invariant for every split type, including hundreds of generated cases;
@@ -312,7 +312,7 @@ logic. It is not whole-repository coverage. On the last run it was:
 | Measure    | Covered    | Percent |
 | ---------- | ---------- | ------- |
 | Statements | 287 of 290 | 98.96%  |
-| Branches   | 115 of 120 | 95.83%  |
+| Branches   | 117 of 122 | 95.90%  |
 | Functions  | 96 of 96   | 100%    |
 | Lines      | 267 of 270 | 98.88%  |
 
