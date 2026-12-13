@@ -42,9 +42,9 @@ export function computeShares({ amountPaise, splitType, participants }) {
 
 /**
  * Every reason a split cannot be computed that is knowable without the group: a bad amount,
- * an empty or repeated participant list, invalid portions, and portions that do not add up.
- * The request schemas and the expense form's live preview both report these, so the client
- * and the server describe the same problem in the same words.
+ * a missing, empty or repeated participant list, invalid portions, and portions that do not
+ * add up. The request schemas and the expense form's live preview both report these, so the
+ * client and the server describe the same problem in the same words.
  */
 export function findSplitIssues({ amountPaise, splitType, participants }) {
   if (!isAmountPaise(amountPaise)) {
@@ -53,7 +53,7 @@ export function findSplitIssues({ amountPaise, splitType, participants }) {
   if (!SPLIT_TYPES.includes(splitType)) {
     return [issueAt(['splitType'], 'Choose how to split this expense.')];
   }
-  if (participants.length === 0) {
+  if (!Array.isArray(participants) || participants.length === 0) {
     return [issueAt(['splits'], 'Choose at least one person to share this expense.')];
   }
   const entryIssues = [

@@ -202,6 +202,19 @@ describe('computeShares rejects malformed splits', () => {
     });
   });
 
+  it('rejects a missing or non-array participant list exactly as it does an empty one', () => {
+    const emptyListIssues = findSplitIssues({
+      amountPaise: 100,
+      splitType: 'EQUAL',
+      participants: [],
+    });
+    for (const participants of [null, undefined, {}, 'alice']) {
+      const issues = issuesOf({ amountPaise: 100, splitType: 'EQUAL', participants });
+
+      expect(issues, `participants ${JSON.stringify(participants)}`).toEqual(emptyListIssues);
+    }
+  });
+
   it('rejects the same person appearing twice', () => {
     const issues = issuesOf({
       amountPaise: 100,
